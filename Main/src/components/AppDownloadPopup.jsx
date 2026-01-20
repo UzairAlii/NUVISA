@@ -1,0 +1,245 @@
+"use client";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/router";
+import { X, ChevronLeft } from "lucide-react";
+import axios from "axios";
+import CalendarIcon from '../../assets/calendar.png';
+import flightsIcon from '../../assets/flights.png';
+import Image from "next/image";
+
+const Images = {
+  CalenderIcon: CalendarIcon,
+  FlightsIcon: flightsIcon,
+};
+
+const AppDownloadPopup = () => {
+  const [isVisible, setIsVisible] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const router = useRouter();
+
+  const [dbContent, setDbContent] = useState(null);
+  const [isLoadingContent, setIsLoadingContent] = useState(true);
+
+  const questions = dbContent?.questions || [];
+  const totalSteps = questions.length;
+
+  useEffect(() => {
+    const fetchPopupContent = async () => {
+      try {
+        const response = await axios.get('/api/popup-content');
+        if (response.data.success) {
+          setDbContent(response.data.data);
+          const initialAnswers = {};
+          response.data.data.questions.forEach((q) => {
+            initialAnswers[q.id] = '';
+          });
+          setAnswers(initialAnswers);
+        }
+      } catch (err) {
+        console.error("Error fetching popup content:", err);
+      } finally {
+        setIsLoadingContent(false);
+      }
+    };
+    fetchPopupContent();
+  }, []);
+
+ useEffect(() => {
+  const isHomePage = router.pathname === '/' || router.pathname === '/home';
+  const hasInteractedThisSession = sessionStorage.getItem("popupSessionStatus");
+
+  if (isHomePage && hasInteractedThisSession !== "hidden") {
+    const timer = setTimeout(() => {
+      setIsVisible(true);
+      setTimeout(() => setIsAnimating(true), 10); 
+    }, 3000);
+    return () => clearTimeout(timer);
+  }
+}, [router.pathname]);
+
+  useEffect(() => {
+    setError("");
+  }, [answers, currentStep]);
+
+
+  const handleNext = async () => {
+    const currentQuestion = questions[currentStep];
+    if (!answers[currentQuestion.id]?.trim()) {
+      setError("This field is required.");
+      return;
+    }
+
+    if (currentStep === totalSteps - 1) {
+      setIsSubmitting(true);
+      setError("");
+      
+      const getQuestionAnswer = (keyword) => {
+        const question = questions.find((q) => q.text.toLowerCase().includes(keyword));
+        return question ? answers[question.id] : '';
+      };
+
+      const payload = {
+        phone: getQuestionAnswer('phone'),
+        uk_status: getQuestionAnswer('status'),
+        schengen_refused: getQuestionAnswer('refused'),
+        journey_purpose: getQuestionAnswer('purpose'),
+        dynamicAnswers: answers, 
+      };
+
+      try {
+        const response = await axios.post('/api/popup-submissions', payload);
+        if (response.data.success || response.data.message?.includes("successfully")) {
+          sessionStorage.setItem("popupSessionStatus", "hidden");
+          router.push("/get-the-visa#required-documents");
+        } else {
+          setError(response.data.error || "Server failed to save data.");
+          setIsSubmitting(false);
+        }
+      } catch (err) {
+        setError("Database connection issue.");
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    setCurrentStep(currentStep + 1);
+  };
+
+  const handleBack = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const handleAnswerChange = (questionId, value) => {
+    setAnswers(prev => ({ ...prev, [questionId]: value }));
+  };
+
+  const closePopup = () => {
+  setIsAnimating(false);
+  sessionStorage.setItem("popupSessionStatus", "hidden");
+  setTimeout(() => setIsVisible(false), 500);
+};
+
+  if (!isVisible || isLoadingContent || !dbContent) return null;
+
+  const ProgressBar = ({ activeStep, total }) => (
+    <div className="flex gap-1 justify-center mb-3 mt-2">
+      {[...Array(total)].map((_, i) => (
+        <div key={i} className={`h-1 w-6 rounded-full transition-all duration-300 ${i <= activeStep ? 'bg-blue-800' : 'bg-gray-600'}`}></div>
+      ))}
+    </div>
+  );
+  
+  const currentQuestion = questions[currentStep];
+
+  return (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end justify-center z-50 py-0 px-2 sm:px-4">
+      <div className={`bg-[#23232B] rounded-t-3xl md:rounded-2xl max-w-5xl w-full relative shadow-2xl overflow-hidden flex flex-col md:flex-row max-h-[90vh] border-t border-x border-gray-700 
+      transition-all duration-700 ease-out transform
+      ${isAnimating ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'}`}>
+        
+        <div className="absolute top-3 left-3 z-30">
+          {currentStep > 0 && (
+            <button onClick={handleBack} className="text-white hover:text-gray-300 p-1" disabled={isSubmitting}>
+              <ChevronLeft size={30} />
+            </button>
+          )}
+        </div>
+        <button onClick={closePopup} className="absolute top-3 right-3 text-gray-600 hover:text-gray-700 z-30 p-1">
+          <X size={30} />
+        </button>
+
+        <div className="flex-1 p-5 sm:p-7 flex flex-col overflow-y-auto custom-scrollbar">
+          
+          <div className="flex flex-col items-center shrink-0">
+            <img src="/image/logo.png" alt="Logo" className="w-[130px] mb-2" />
+            <div className="border-b border-gray-600 w-full text-center pb-2">
+              <h2 className="text-[18px] sm:text-[25px] font-bold text-white leading-tight">
+                {dbContent.mainHeading}
+              </h2>
+            </div>
+            
+            <div className="w-full space-y-2 mt-3 mb-4">
+              <div className="flex justify-between items-center text-[15px]">
+                <div className="flex items-center gap-2">
+                  <Image src={Images.CalenderIcon} width={30} height={30} />
+                  <span className="text-gray-300">{dbContent.subHeading}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-white line-through">{dbContent.originalPrice}</span>
+                  <span className="text-blue-700 font-medium bg-white px-2 py-0.5 rounded-full border border-blue-400/20">
+                    {dbContent.offerPrice === "0" || dbContent.offerPrice.toLowerCase() === "free" ? "Free" : dbContent.offerPrice}
+                  </span>
+                </div>
+              </div>
+              <div className="flex justify-between items-center text-[15px] border-b border-gray-700 pb-3">
+                <div className="flex items-center gap-2">
+                  <Image src={Images.FlightsIcon} width={30} height={30} />
+                  <span className="text-gray-300">{dbContent.conciergeTitle}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-white line-through">{dbContent.conciergePrice}</span>
+                  <span className="text-blue-700 font-medium bg-white px-2 py-0.5 rounded-full border border-blue-400/20">{dbContent.conciergeOfferPrice}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="relative flex-1 min-h-[250px] flex flex-col justify-between">
+            <div className="flex-1">
+              {currentQuestion && (
+                <div className="animate-in slide-in-from-bottom-8 fade-in duration-500">
+                  <h3 className="text-[18px] font-semibold text-white mb-4 text-center">{currentQuestion.text}</h3>
+                  
+                  {currentQuestion.type === 'TEXT' && (
+                    <input type="text" value={answers[currentQuestion.id]} onChange={(e) => handleAnswerChange(currentQuestion.id, e.target.value)} className="w-full bg-transparent border-b border-gray-600 py-2 mb-8 text-white text-[15px] outline-none focus:border-blue-500" placeholder="Type your answer..." disabled={isSubmitting} />
+                  )}
+
+                  {currentQuestion.type === 'OPTIONS' && (
+                    <div className="space-y-1 mb-4">
+                      {currentQuestion.options.map((opt) => (
+                        <label key={opt} className="flex justify-between items-center border-b border-gray-700/50 py-1.5 cursor-pointer hover:bg-white/5 px-2 rounded">
+                          <span className="text-gray-300 text-[15px]">{opt}</span>
+                          <input type="radio" checked={answers[currentQuestion.id] === opt} onChange={() => handleAnswerChange(currentQuestion.id, opt)} className="w-3.5 h-3.5 accent-blue-600" disabled={isSubmitting} />
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-auto">
+              {error && <p className="text-red-500 text-[12px] text-center mb-2 animate-pulse">{error}</p>}
+              <ProgressBar activeStep={currentStep} total={totalSteps} />
+              
+              <button 
+                onClick={handleNext} 
+                className="w-full bg-[#7350FF] text-white font-medium py-2.5 rounded-full text-[18px] hover:bg-[#6247D3] transition-all active:scale-95 disabled:bg-gray-500 disabled:cursor-not-allowed"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? 'Submitting...' : (currentStep === totalSteps - 1 ? dbContent.lastQuestionButtonText : dbContent.continueButtonText)}
+              </button>
+
+              <div className="text-center mt-5">
+                <p className="text-white text-[18px]">{dbContent.lastChanceText}</p>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <div className="hidden md:flex md:w-[42%] bg-[#1A1A21] items-center justify-center border-l border-gray-700">
+          <img src={dbContent.imageUrl} alt="Offer" className="object-cover w-full h-full opacity-90" />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AppDownloadPopup;

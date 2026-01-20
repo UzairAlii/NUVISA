@@ -1,0 +1,170 @@
+@import "tailwindcss";
+@import "./fonts.css";
+.text_primary_color {
+  @apply text-[#6400b7];
+}
+.bg_primary_color {
+  @apply bg-[#6400b7];
+}
+.input_styling {
+  @apply w-full p-2 border-[2px] border-gray-300 outline-none  rounded-md focus:ring-[#6400b7] focus:border-[#6400b7];
+}
+.b_color {
+  @apply border-gray-300;
+}
+.public_text_clr {
+  @apply text-[#7351ff];
+}
+.public_bg_clr {
+  @apply bg-[#7350FF];
+}
+.public_border_clr {
+  @apply border-[#423577];
+}
+.sec_bg {
+  @apply bg-[#23232B];
+}
+.pri_bg {
+  @apply bg-[#1E1E27];
+}
+button {
+  cursor: pointer;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: "GilroyMedium", -apple-system, BlinkMacSystemFont, Roboto,
+      Helvetica Neue, Arial, sans-serif;
+  }
+
+  button:disabled,
+  button[disabled] {
+    @apply opacity-60 cursor-not-allowed shadow-none;
+    filter: saturate(0.6);
+    pointer-events: auto; /* keeps tooltip/title hover working */
+  }
+
+  button:disabled:hover,
+  button:disabled:focus {
+    @apply outline-none ring-0 transform-none;
+  }
+
+  [aria-disabled="true"],
+  [data-disabled="true"] {
+    @apply opacity-60 cursor-not-allowed;
+    filter: saturate(0.6);
+    pointer-events: none;
+  }
+
+  @media (forced-colors: active) {
+    button:disabled,
+    button[disabled],
+    [aria-disabled="true"],
+    [data-disabled="true"] {
+      opacity: 1;
+      filter: none;
+      border: 1px solid GrayText;
+      color: GrayText;
+    }
+  }
+}
+
+.hide-scrollbar {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* Internet Explorer and Edge */
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none; /* Safari and Chrome */
+}
+
+/* Hide default number input arrows */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield; /* Firefox */
+}
+.dangerous-date {
+  color: #ffc107 !important; 
+  border-radius: 50%;
+  background-color: white !important;
+}
+
+.comfortable-date {
+  color: #4caf50 !important; 
+  border-radius: 50%;
+  background-color: white !important;
+}
+.react-datepicker__day--selected {
+  background-color: #6b4eff !important; 
+  color: #fff !important;
+}
+.react-datepicker__day--today {
+  background-color: #8c78ee !important; 
+}
+.react-datepicker-wrapper {
+      width: 100%;
+}
+.react-datepicker-popper {
+  z-index: 9999 !important;
+}
+.scrollbar-hidden {
+  scrollbar-width: none; 
+  -ms-overflow-style: none; 
+}
+
+/* Hide adjacent month dates (previous/next month dates) in date picker */
+.react-datepicker__day--outside-month {
+  visibility: hidden !important;
+}
+
+/* Show adjacent month dates for start date calendar when valid dates are at end of month */
+.show-adjacent-month-dates .react-datepicker__day--outside-month {
+  visibility: visible !important;
+}
+
+/* Sticky Bottom Bar Animation */
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s ease-out;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px; /* Scrollbar ki width */
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #1A1A21; /* Track background (dark theme) */
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #4B4B55; /* Scrollbar handle color */
+  border-radius: 10px;
+  transition: background 0.3s ease;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #7350FF; /* Hover karne par purple color (aapke button ka theme) */
+}
+
+/* For Firefox */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #4B4B55 #1A1A21;
+}
